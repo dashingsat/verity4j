@@ -1,0 +1,15 @@
+plugins {
+    id 'application'
+}
+
+group = 'com.example.verified'
+
+dependencies {
+    implementation project(':verifier-core')
+    implementation project(':verifier-temporal')
+    implementation 'org.slf4j:slf4j-simple:2.0.16'
+}
+
+application {
+    mainClass = 'com.example.verified.app.DemoApp'
+}

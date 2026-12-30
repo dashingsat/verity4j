@@ -1,0 +1,5 @@
+rootProject.name = 'temporal-verified-java'
+
+include 'verifier-core'
+include 'verifier-temporal'
+include 'example-agent-approval'

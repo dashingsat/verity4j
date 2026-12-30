@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Agent High-Risk Action Approval — temporal-verified-java</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #131a26;
+      --surface-2: #1a2333;
+      --border: #263248;
+      --text: #e6edf7;
+      --muted: #8fa0bc;
+      --accent: #4f8cff;
+      --accent-hover: #3b76e8;
+      --green: #2ecc71;
+      --green-bg: rgba(46, 204, 113, 0.14);
+      --amber: #f5a623;
+      --amber-bg: rgba(245, 166, 35, 0.14);
+      --red: #ff5c6c;
+      --red-bg: rgba(255, 92, 108, 0.14);
+      --purple: #a78bfa;
+      --purple-bg: rgba(167, 139, 250, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .header-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--mono);
+    }
+
+    .badge.ok { border-color: rgba(46, 204, 113, 0.45); background: var(--green-bg); color: var(--green); }
+    .badge.warn { border-color: rgba(245, 166, 35, 0.45); background: var(--amber-bg); color: var(--amber); }
+    .badge.err { border-color: rgba(255, 92, 108, 0.45); background: var(--red-bg); color: var(--red); }
+    .badge.info { border-color: rgba(167, 139, 250, 0.45); background: var(--purple-bg); color: var(--purple); }
+
+    main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+      font-weight: 650;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.86rem;
+      font-family: var(--sans);
+      margin-bottom: 10px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 8px 13px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #fff;
+      background: var(--accent);
+      transition: background 0.12s ease, opacity 0.12s ease;
+    }
+
+    button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    button.btn-green { background: #1e9e54; }
+    button.btn-green:hover { background: #198446; }
+    button.btn-red { background: #c93b4b; }
+    button.btn-red:hover { background: #ad2f3d; }
+    button.btn-amber { background: #b87712; }
+    button.btn-amber:hover { background: #9c640d; }
+    button.btn-ghost {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    button.btn-ghost:hover { background: #233046; }
+    button.btn-verify {
+      background: linear-gradient(135deg, #2b6cb0, #6b46c1);
+      padding: 10px 16px;
+      font-size: 0.88rem;
+    }
+    button.btn-verify:hover { filter: brightness(1.08); }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .workflow-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .wf-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .wf-item:hover { border-color: var(--accent); }
+    .wf-item.active { border-color: var(--accent); background: rgba(79, 140, 255, 0.12); }
+
+    .wf-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .mono { font-family: var(--mono); }
+    .small { font-size: 0.78rem; color: var(--muted); }
+
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .kv {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .kv .k {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .kv .v {
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .panel-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 1120px) {
+      .panel-grid { grid-template-columns: 1fr; }
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: var(--surface-2);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+    }
+
+    .verify-box {
+      margin-top: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    pre.mermaid-src {
+      margin: 10px 0 0;
+      padding: 12px;
+      background: #070a10;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: #c9d8f0;
+      overflow-x: auto;
+      max-height: 300px;
+    }
+
+    .banner {
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .banner.show { display: block; }
+    .banner.error { background: var(--red-bg); border: 1px solid rgba(255,92,108,0.45); color: #ff9ba5; }
+    .banner.success { background: var(--green-bg); border: 1px solid rgba(46,204,113,0.45); color: #8ff0b6; }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 36px 16px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>AI Agent High-Risk Action Approval</h1>
+      <div class="subtitle">Native Standard Java Formal Verification + Temporal Runtime Conformance (<code>temporal-verified-java</code>)</div>
+    </div>
+    <div class="header-badges">
+      <span id="badgeMode" class="badge info">Mode: loading…</span>
+      <span id="badgeStates" class="badge ok">StateGraph: 170 states</span>
+      <span id="badgeSymmetry" class="badge ok">Symmetry Reduced: — states</span>
+      <span id="badgeTransitions" class="badge">Transitions: —</span>
+      <span id="badgeFingerprint" class="badge" title="Canonical SHA-256 Graph Fingerprint">SHA-256 Fingerprint: —</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT COLUMN: Proposal Form + Active Workflows -->
+    <div class="stack">
+      <section class="card">
+        <h2>Propose High-Risk Agent Action</h2>
+        <div id="formBanner" class="banner"></div>
+        <form id="createForm">
+          <label for="actionType">Action Type</label>
+          <input id="actionType" type="text" value="PROD_DB_MIGRATION" required />
+
+          <label for="planDescription">Plan v1 Description</label>
+          <textarea id="planDescription" rows="2" required>Drop legacy audit_events_2022 partition after backup</textarea>
+
+          <label for="faultMode">Tool Fault Injection Mode</label>
+          <select id="faultMode">
+            <option value="NORMAL">NORMAL (Clean Success)</option>
+            <option value="TIMEOUT_AFTER_APPLY" selected>TIMEOUT_AFTER_APPLY (Ambiguous Timeout — Applied)</option>
+            <option value="TIMEOUT_BEFORE_APPLY">TIMEOUT_BEFORE_APPLY (Ambiguous Timeout — Not Applied)</option>
+            <option value="TIMEOUT_BEFORE_APPLY_THEN_SUCCEED">TIMEOUT_BEFORE_APPLY_THEN_SUCCEED (Retry Succeeds)</option>
+            <option value="FAIL_CLEANLY">FAIL_CLEANLY (Clean Failure)</option>
+          </select>
+
+          <div class="row-3">
+            <div>
+              <label for="executionDelayMs">Exec Delay (ms)</label>
+              <input id="executionDelayMs" type="number" min="0" value="1500" />
+            </div>
+            <div>
+              <label for="escalationTimeoutSeconds">Escalation SLA (s)</label>
+              <input id="escalationTimeoutSeconds" type="number" min="1" value="30" />
+            </div>
+            <div>
+              <label for="expiryTimeoutSeconds">Expiry SLA (s)</label>
+              <input id="expiryTimeoutSeconds" type="number" min="1" value="30" />
+            </div>
+          </div>
+
+          <button type="submit" style="width: 100%;">Start Verified Temporal Workflow</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>
+          Active Workflows
+          <button type="button" class="btn-ghost" id="btnRefreshList" style="padding: 4px 8px; font-size: 0.75rem;">Refresh</button>
+        </h2>
+        <div id="workflowList" class="workflow-list">
+          <div class="empty-state">No workflows started yet. Propose an action above.</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: Selected Workflow Live Dashboard -->
+    <div class="stack">
+      <div id="actionBanner" class="banner"></div>
+
+      <section id="noSelectionCard" class="card">
+        <div class="empty-state">
+          Start a new workflow on the left or select an existing workflow to inspect its live Temporal state, external ground truth, signal controls, transition trace, and sub-millisecond formal StateGraph proof.
+        </div>
+      </section>
+
+      <div id="detailContainer" class="stack" style="display: none;">
+        <!-- Live State & External Ground Truth -->
+        <div class="panel-grid">
+          <section class="card">
+            <h2>
+              <span>Live Workflow State</span>
+              <span id="detailPhaseBadge" class="badge">—</span>
+            </h2>
+            <div class="small mono" style="margin-bottom: 10px;">
+              ID: <strong id="detailWorkflowId">—</strong> · Fault: <span id="detailFaultMode">—</span>
+            </div>
+            <div class="kv-grid">
+              <div class="kv"><div class="k">Version</div><div id="stVersion" class="v">—</div></div>
+              <div class="kv"><div class="k">Approvals</div><div id="stApprovals" class="v">—</div></div>
+              <div class="kv"><div class="k">Abort Requested</div><div id="stAbort" class="v">—</div></div>
+              <div class="kv"><div class="k">Executed Version</div><div id="stExecVer" class="v">—</div></div>
+              <div class="kv"><div class="k">Attempts</div><div id="stAttempts" class="v">—</div></div>
+              <div class="kv"><div class="k">Modeled External</div><div id="stExt" class="v">—</div></div>
+            </div>
+            <div class="kv" style="margin-top: 10px;">
+              <div class="k">Current Plan Description</div>
+              <div id="stPlanDesc" class="v" style="font-family: var(--sans); font-weight: 500;">—</div>
+            </div>
+          </section>
+
+          <section class="card">
+            <h2>
+              <span>External Target Ground Truth</span>
+              <span id="targetStateBadge" class="badge">—</span>
+            </h2>
+            <div class="small" style="margin-bottom: 10px;">
+              Simulated production system state observed outside Temporal (verifies <code>noDoubleExecution</code> &amp; <code>externalConsistency</code>).
+            </div>
+            <div class="kv-grid">
+              <div class="kv"><div class="k">External State</div><div id="extState" class="v">—</div></div>
+              <div class="kv"><div class="k">Applied Version</div><div id="extAppliedVersion" class="v">—</div></div>
+              <div class="kv"><div class="k">executeTool Calls</div><div id="extExecuteCalls" class="v">—</div></div>
+              <div class="kv"><div class="k">probeToolStatus Calls</div><div id="extProbeCalls" class="v">—</div></div>
+              <div class="kv"><div class="k">compensateTool Calls</div><div id="extCompensateCalls" class="v">—</div></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Signal Controls -->
+        <section class="card">
+          <h2>Signal Controls (Human Reviewers, Agent Amendment &amp; Operator Abort)</h2>
+          <div class="panel-grid">
+            <div>
+              <div class="row-2">
+                <div>
+                  <label for="sigReviewer">Reviewer</label>
+                  <select id="sigReviewer">
+                    <option value="ALICE">ALICE (Primary)</option>
+                    <option value="BOB">BOB (Primary)</option>
+                    <option value="SEC_ONCALL">SEC_ONCALL (Escalation Only)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="sigVersion">Plan Version</label>
+                  <select id="sigVersion">
+                    <option value="1">v1</option>
+                    <option value="2">v2</option>
+                  </select>
+                </div>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn-green" id="btnApprove">Approve</button>
+                <button type="button" class="btn-red" id="btnReject">Reject</button>
+                <button type="button" class="btn-amber" id="btnAbort">Operator Abort</button>
+              </div>
+            </div>
+
+            <div>
+              <label for="amendDescription">Agent Plan Amendment (v1 → v2)</label>
+              <input id="amendDescription" type="text" placeholder="Updated plan v2 description…" value="Archive legacy table to cold storage instead of drop" />
+              <div class="btn-row">
+                <button type="button" class="btn-ghost" id="btnAmend">Agent Amend Plan (Clears Approvals)</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Sub-Millisecond Live StateGraph Proof -->
+        <section class="card">
+          <h2>
+            <span>Formal Verification Conformance Proof</span>
+            <button type="button" class="btn-verify" id="btnVerify">Verify This Run Against Verified StateGraph (&lt;1ms)</button>
+          </h2>
+          <div id="verifyResultBox" class="verify-box" style="display: none;">
+            <div class="kv-grid">
+              <div class="kv"><div class="k">Conformance</div><div id="vValid" class="v">—</div></div>
+              <div class="kv"><div class="k">Validated Steps</div><div id="vSteps" class="v">—</div></div>
+              <div class="kv"><div class="k">Verification Latency</div><div id="vLatency" class="v">—</div></div>
+              <div class="kv"><div class="k">Verified StateGraph</div><div id="vStates" class="v">—</div></div>
+              <div class="kv"><div class="k">Symmetry Reduced</div><div id="vSymmetry" class="v">—</div></div>
+              <div class="kv"><div class="k">SHA-256 Fingerprint</div><div id="vFingerprint" class="v" style="font-size:0.74rem;">—</div></div>
+            </div>
+            <div id="vMessage" class="small mono" style="margin-top: 10px;"></div>
+            <div class="small" style="margin-top: 10px; font-weight: 600;">Mermaid <code>stateDiagram-v2</code> (Exported Directly From Explored Java StateGraph):</div>
+            <pre id="vMermaid" class="mermaid-src"></pre>
+          </div>
+        </section>
+
+        <!-- Observed Transition Trace Table -->
+        <section class="card">
+          <h2>
+            <span>Observed Temporal Transition Trace</span>
+            <span id="traceCountBadge" class="badge">0 steps</span>
+          </h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Action</th>
+                  <th>Args</th>
+                  <th>Resulting Phase</th>
+                  <th>Ver / Approvals / Abort</th>
+                  <th>External</th>
+                  <th>Note</th>
+                </tr>
+              </thead>
+              <tbody id="traceBody">
+                <tr><td colspan="7" class="small" style="text-align:center; padding: 16px;">No transitions observed yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const state = {
+      selectedWorkflowId: null,
+      pollTimer: null
+    };
+
+    function phaseBadgeClass(phase) {
+      if (!phase) return 'badge';
+      if (phase === 'Completed') return 'badge ok';
+      if (phase === 'PendingReview' || phase === 'Escalated') return 'badge info';
+      if (phase === 'Executing' || phase === 'Reconciling' || phase === 'Compensating') return 'badge warn';
+      if (phase === 'RolledBack' || phase === 'Aborted' || phase === 'Rejected' || phase === 'Failed' || phase === 'Expired') return 'badge err';
+      return 'badge';
+    }
+
+    function showBanner(elId, message, isError) {
+      const el = document.getElementById(elId);
+      el.textContent = message;
+      el.className = 'banner show ' + (isError ? 'error' : 'success');
+      clearTimeout(el._hideTimer);
+      el._hideTimer = setTimeout(() => { el.className = 'banner'; }, 5000);
+    }
+
+    async function apiFetch(url, options = {}) {
+      const res = await fetch(url, options);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || ('HTTP ' + res.status));
+      }
+      return data;
+    }
+
+    async function refreshList() {
+      try {
+        const data = await apiFetch('/api/workflows');
+        document.getElementById('badgeMode').textContent = 'Mode: ' + (data.mode || 'Embedded');
+        document.getElementById('badgeStates').textContent = 'StateGraph: ' + data.distinctStates + ' states';
+        if (data.symmetryReducedStates !== undefined) {
+          document.getElementById('badgeSymmetry').textContent = 'Symmetry Reduced: ' + data.symmetryReducedStates + ' states';
+        }
+        document.getElementById('badgeTransitions').textContent = 'Transitions: ' + data.totalTransitions;
+        if (data.graphFingerprint) {
+          const fpBadge = document.getElementById('badgeFingerprint');
+          fpBadge.textContent = 'SHA-256 Fingerprint: ' + data.graphFingerprint.slice(0, 12) + '…';
+          fpBadge.title = 'Canonical SHA-256 Graph Fingerprint: ' + data.graphFingerprint;
+        }
+
+        const listEl = document.getElementById('workflowList');
+        const workflows = data.workflows || [];
+        if (workflows.length === 0) {
+          listEl.innerHTML = '<div class="empty-state">No workflows started yet. Propose an action above.</div>';
+          return;
+        }
+
+        listEl.innerHTML = '';
+        for (const wf of workflows) {
+          const item = document.createElement('div');
+          item.className = 'wf-item' + (wf.workflowId === state.selectedWorkflowId ? ' active' : '');
+          const phase = wf.state ? wf.state.phase : 'Unknown';
+          const ver = wf.state ? ('v' + wf.state.version) : '—';
+          const ext = wf.externalTarget ? wf.externalTarget.state : '—';
+
+          item.innerHTML = `
+            <div class="wf-item-top">
+              <span class="mono" style="font-size:0.82rem; font-weight:600;">${escapeHtml(wf.workflowId)}</span>
+              <span class="${phaseBadgeClass(phase)}">${escapeHtml(phase)}</span>
+            </div>
+            <div class="small">${escapeHtml(wf.actionType || '')} · ${ver} · ${escapeHtml(wf.faultMode || '')} · Ext: ${escapeHtml(ext)}</div>
+          `;
+          item.addEventListener('click', () => selectWorkflow(wf.workflowId));
+          listEl.appendChild(item);
+        }
+      } catch (err) {
+        showBanner('actionBanner', 'Failed to refresh workflows: ' + err.message, true);
+      }
+    }
+
+    async function selectWorkflow(workflowId) {
+      state.selectedWorkflowId = workflowId;
+      document.getElementById('verifyResultBox').style.display = 'none';
+      await refreshSelectedWorkflow();
+      await refreshList();
+    }
+
+    async function refreshSelectedWorkflow() {
+      if (!state.selectedWorkflowId) return;
+      try {
+        const snap = await apiFetch('/api/workflows/' + encodeURIComponent(state.selectedWorkflowId));
+        renderSnapshot(snap);
+      } catch (err) {
+        showBanner('actionBanner', 'Query failed: ' + err.message, true);
+      }
+    }
+
+    function renderSnapshot(snap) {
+      document.getElementById('noSelectionCard').style.display = 'none';
+      document.getElementById('detailContainer').style.display = 'flex';
+
+      const st = snap.state || {};
+      const ext = snap.externalTarget || {};
+      const trace = snap.trace || [];
+
+      document.getElementById('detailWorkflowId').textContent = snap.workflowId;
+      document.getElementById('detailFaultMode').textContent = snap.faultMode || 'NORMAL';
+
+      const phaseBadge = document.getElementById('detailPhaseBadge');
+      phaseBadge.textContent = st.phase || '—';
+      phaseBadge.className = phaseBadgeClass(st.phase);
+
+      document.getElementById('stVersion').textContent = 'v' + (st.version ?? '—');
+      const approvals = Array.isArray(st.approvals) ? st.approvals : [];
+      document.getElementById('stApprovals').textContent = approvals.length ? approvals.join(', ') : '[]';
+      document.getElementById('stAbort').textContent = String(Boolean(st.abortRequested));
+      document.getElementById('stExecVer').textContent = String(st.executedVersion ?? 0);
+      document.getElementById('stAttempts').textContent = String(st.attempts ?? 0);
+      document.getElementById('stExt').textContent = st.externalState || '—';
+      document.getElementById('stPlanDesc').textContent = snap.planDescription || '—';
+
+      const targetBadge = document.getElementById('targetStateBadge');
+      targetBadge.textContent = ext.state || 'NotApplied';
+      targetBadge.className = ext.state === 'Applied' ? 'badge ok' : (ext.state === 'RolledBack' ? 'badge warn' : 'badge');
+
+      document.getElementById('extState').textContent = ext.state || '—';
+      document.getElementById('extAppliedVersion').textContent = String(ext.appliedVersion ?? 0);
+      document.getElementById('extExecuteCalls').textContent = String(ext.executeCalls ?? 0);
+      document.getElementById('extProbeCalls').textContent = String(ext.probeCalls ?? 0);
+      document.getElementById('extCompensateCalls').textContent = String(ext.compensateCalls ?? 0);
+
+      document.getElementById('traceCountBadge').textContent = trace.length + ' step' + (trace.length === 1 ? '' : 's');
+      const tbody = document.getElementById('traceBody');
+      if (trace.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="small" style="text-align:center; padding: 16px;">No transitions observed yet.</td></tr>';
+      } else {
+        tbody.innerHTML = trace.map(row => {
+          const rs = row.state || {};
+          const rApps = Array.isArray(rs.approvals) ? rs.approvals.join(',') : '';
+          const argsStr = Array.isArray(row.args) && row.args.length ? row.args.join(', ') : '—';
+          return `
+            <tr>
+              <td class="mono">${row.step}</td>
+              <td class="mono" style="font-weight:600;">${escapeHtml(row.actionName || '')}</td>
+              <td class="mono small">${escapeHtml(argsStr)}</td>
+              <td><span class="${phaseBadgeClass(rs.phase)}">${escapeHtml(rs.phase || '—')}</span></td>
+              <td class="mono small">v${rs.version ?? '?'} | [${escapeHtml(rApps)}] | abort=${Boolean(rs.abortRequested)}</td>
+              <td class="mono small">${escapeHtml(rs.externalState || '—')}</td>
+              <td class="small">${escapeHtml(row.note || '')}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    document.getElementById('createForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const payload = {
+          actionType: document.getElementById('actionType').value.trim(),
+          planDescription: document.getElementById('planDescription').value.trim(),
+          faultMode: document.getElementById('faultMode').value,
+          executionDelayMs: Number(document.getElementById('executionDelayMs').value || 0),
+          escalationTimeoutSeconds: Number(document.getElementById('escalationTimeoutSeconds').value || 30),
+          expiryTimeoutSeconds: Number(document.getElementById('expiryTimeoutSeconds').value || 30)
+        };
+        const created = await apiFetch('/api/workflows', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        state.selectedWorkflowId = created.workflowId;
+        document.getElementById('verifyResultBox').style.display = 'none';
+        renderSnapshot(created);
+        await refreshList();
+        showBanner('formBanner', 'Started workflow ' + created.workflowId, false);
+      } catch (err) {
+        showBanner('formBanner', 'Error: ' + err.message, true);
+      }
+    });
+
+    async function sendSignal(action, bodyObj) {
+      if (!state.selectedWorkflowId) return;
+      try {
+        const snap = await apiFetch(
+          '/api/workflows/' + encodeURIComponent(state.selectedWorkflowId) + '/' + action,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(bodyObj)
+          }
+        );
+        renderSnapshot(snap);
+        await refreshList();
+      } catch (err) {
+        showBanner('actionBanner', 'Signal "' + action + '" failed: ' + err.message, true);
+      }
+    }
+
+    document.getElementById('btnApprove').addEventListener('click', () => {
+      sendSignal('approve', {
+        reviewer: document.getElementById('sigReviewer').value,
+        version: Number(document.getElementById('sigVersion').value)
+      });
+    });
+
+    document.getElementById('btnReject').addEventListener('click', () => {
+      sendSignal('reject', {
+        reviewer: document.getElementById('sigReviewer').value,
+        version: Number(document.getElementById('sigVersion').value)
+      });
+    });
+
+    document.getElementById('btnAmend').addEventListener('click', () => {
+      sendSignal('amend', {
+        description: document.getElementById('amendDescription').value
+      });
+    });
+
+    document.getElementById('btnAbort').addEventListener('click', () => {
+      sendSignal('abort', {});
+    });
+
+    document.getElementById('btnVerify').addEventListener('click', async () => {
+      if (!state.selectedWorkflowId) return;
+      try {
+        const res = await apiFetch(
+          '/api/workflows/' + encodeURIComponent(state.selectedWorkflowId) + '/verify',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}'
+          }
+        );
+        const box = document.getElementById('verifyResultBox');
+        box.style.display = 'block';
+
+        const validEl = document.getElementById('vValid');
+        validEl.textContent = res.valid ? 'VALID (PASS)' : 'INVALID (FAIL)';
+        validEl.style.color = res.valid ? 'var(--green)' : 'var(--red)';
+
+        document.getElementById('vSteps').textContent = String(res.validatedSteps);
+        document.getElementById('vLatency').textContent = Number(res.verificationMs).toFixed(4) + ' ms';
+        document.getElementById('vStates').textContent = res.distinctStates + ' states / ' + res.totalTransitions + ' edges';
+        document.getElementById('vSymmetry').textContent = res.symmetryReducedStates !== undefined ? (res.symmetryReducedStates + ' canonical states') : '—';
+        document.getElementById('vFingerprint').textContent = res.graphFingerprint || '—';
+        document.getElementById('vMessage').textContent = res.message || '';
+        document.getElementById('vMermaid').textContent = res.mermaidDiagram || '';
+      } catch (err) {
+        showBanner('actionBanner', 'Verification failed: ' + err.message, true);
+      }
+    });
+
+    document.getElementById('btnRefreshList').addEventListener('click', refreshList);
+
+    refreshList();
+    state.pollTimer = setInterval(() => {
+      refreshList();
+      if (state.selectedWorkflowId) {
+        refreshSelectedWorkflow();
+      }
+    }, 1200);
+  </script>
+</body>
+</html>
