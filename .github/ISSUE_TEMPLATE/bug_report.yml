@@ -1,0 +1,48 @@
+name: Bug Report
+description: Report a bug, soundness issue, false positive/negative, or unexpected failure in verity4j
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug! Please include a minimal `@VerifiedWorkflow` reproducer (and any `v4j1_` replay token or lasso output) if possible.
+  - type: dropdown
+    id: module
+    attributes:
+      label: Affected Module
+      options:
+        - verity4j-api
+        - verity4j-core
+        - verity4j-temporal
+        - verity4j-temporal-testing
+        - verity4j-examples
+        - Build / Documentation
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment (JDK & verity4j version)
+      placeholder: "e.g. JDK 21.0.5 (Temurin), verity4j 0.9.0-SNAPSHOT, macOS arm64"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the expected behavior vs. the actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproducer
+    attributes:
+      label: Minimal Reproducer / Spec
+      description: Paste a minimal `@VerifiedWorkflow` class and JUnit 5 test that reproduces the issue.
+      render: java
+  - type: textarea
+    id: output
+    attributes:
+      label: Failure Output / Lasso / Replay Token
+      description: Include the stack trace, lasso counterexample, or `v4j1_` replay token if applicable.
+      render: text

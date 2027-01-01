@@ -24,8 +24,8 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
 /**
- * Phase 5 RED verification tests for REQ-P5-002 (Refined Diagram) and REQ-P5-003
- * (Comprehensive {@code docs/why-verity4j.md} and {@code README.md} Polish).
+ * Documentation integrity verification tests for REQ-P5-002 (Refined Diagram) and REQ-P5-003
+ * (Unified flagship {@code README.md} accuracy, style, FQN resolution, links, and live replay).
  */
 class DocumentationIntegrityTest {
 
@@ -94,36 +94,31 @@ class DocumentationIntegrityTest {
     @Test
     void readmeAndWhyDocContainQuickStartAndReleaseMetadata() throws IOException {
         Path repoRoot = findRepoRoot();
-        List<Path> docs = List.of(
-                repoRoot.resolve("README.md"),
-                repoRoot.resolve("docs/why-verity4j.md"));
+        Path doc = repoRoot.resolve("README.md");
+        String content = Files.readString(doc);
+        String name = repoRoot.relativize(doc).toString();
 
-        for (Path doc : docs) {
-            String content = Files.readString(doc);
-            String name = repoRoot.relativize(doc).toString();
+        assertThat(content)
+                .as("REQ-P5-003: %s must use './gradlew test' in Quick Start", name)
+                .contains("./gradlew test");
+        assertThat(content)
+                .as("REQ-P5-003: %s must state JDK 21+ / Java 21+ requirement", name)
+                .containsPattern("(?i)(?:JDK|Java)\\s+21\\+");
+        assertThat(content)
+                .as("REQ-P5-003: %s must state Apache-2.0 / Apache License 2.0", name)
+                .containsPattern("(?i)Apache(?:[- ]2\\.0| License(?:,?\\s*Version)?\\s*2\\.0)");
+        assertThat(content)
+                .as("REQ-P5-003: %s must state pre-release 0.9.0-SNAPSHOT status", name)
+                .contains("0.9.0-SNAPSHOT");
 
+        for (String module : List.of(
+                "verity4j-api",
+                "verity4j-core",
+                "verity4j-temporal",
+                "verity4j-temporal-testing")) {
             assertThat(content)
-                    .as("REQ-P5-003: %s must use './gradlew test' in Quick Start", name)
-                    .contains("./gradlew test");
-            assertThat(content)
-                    .as("REQ-P5-003: %s must state JDK 21+ / Java 21+ requirement", name)
-                    .containsPattern("(?i)(?:JDK|Java)\\s+21\\+");
-            assertThat(content)
-                    .as("REQ-P5-003: %s must state Apache-2.0 / Apache License 2.0", name)
-                    .containsPattern("(?i)Apache(?:[- ]2\\.0| License(?:,?\\s*Version)?\\s*2\\.0)");
-            assertThat(content)
-                    .as("REQ-P5-003: %s must state pre-release 0.9.0-SNAPSHOT status", name)
-                    .contains("0.9.0-SNAPSHOT");
-
-            for (String module : List.of(
-                    "verity4j-api",
-                    "verity4j-core",
-                    "verity4j-temporal",
-                    "verity4j-temporal-testing")) {
-                assertThat(content)
-                        .as("REQ-P5-003: %s must explicitly document library module '%s'", name, module)
-                        .contains(module);
-            }
+                    .as("REQ-P5-003: %s must explicitly document library module '%s'", name, module)
+                    .contains(module);
         }
     }
 
@@ -135,9 +130,8 @@ class DocumentationIntegrityTest {
     void docsIncludeEcosystemComparisonTable() throws IOException {
         Path repoRoot = findRepoRoot();
         String readme = Files.readString(repoRoot.resolve("README.md"));
-        String whyDoc = Files.readString(repoRoot.resolve("docs/why-verity4j.md"));
 
-        String tableRows = extractMarkdownTableRows(whyDoc) + "\n" + extractMarkdownTableRows(readme);
+        String tableRows = extractMarkdownTableRows(readme);
         assertThat(tableRows)
                 .as("REQ-P5-003: Documentation must include an Ecosystem Comparison markdown table")
                 .isNotBlank();
@@ -176,11 +170,9 @@ class DocumentationIntegrityTest {
     void docsEmbedRealWeakFairLockLassoAndLiveReplayableLedgerToken() throws IOException {
         Path repoRoot = findRepoRoot();
         String readme = Files.readString(repoRoot.resolve("README.md"));
-        String whyDoc = Files.readString(repoRoot.resolve("docs/why-verity4j.md"));
-        String combined = whyDoc + "\n" + readme;
 
         // 1. Real WeakFairLockSpec guaranteed-fair lasso captured in a fenced code block
-        List<String> codeBlocks = extractFencedCodeBlocks(combined);
+        List<String> codeBlocks = extractFencedCodeBlocks(readme);
         boolean hasRealWeakFairLockLasso = codeBlocks.stream().anyMatch(block ->
                 block.contains("WeakFairLock")
                         && block.contains("ALWAYS_EVENTUALLY")
@@ -192,11 +184,7 @@ class DocumentationIntegrityTest {
                 .isTrue();
 
         // 2. Real shrunk v4j1_<base64url> token from LedgerRefundBuggySpec, live-replayed via PropertyExplorer
-        Set<String> tokensInWhyDoc = extractRealReplayTokens(whyDoc);
-        Set<String> tokensInReadme = extractRealReplayTokens(readme);
-        Set<String> allTokens = new LinkedHashSet<>();
-        allTokens.addAll(tokensInWhyDoc);
-        allTokens.addAll(tokensInReadme);
+        Set<String> allTokens = extractRealReplayTokens(readme);
 
         assertThat(allTokens)
                 .as("REQ-P5-003: Documentation must embed at least one real shrunk v4j1_<base64url> "
@@ -227,23 +215,21 @@ class DocumentationIntegrityTest {
     @Test
     void docsEmbedRealMeasuredBenchmarkNumbers() throws IOException {
         Path repoRoot = findRepoRoot();
-        String combined = Files.readString(repoRoot.resolve("docs/why-verity4j.md"))
-                + "\n"
-                + Files.readString(repoRoot.resolve("README.md"));
+        String readme = Files.readString(repoRoot.resolve("README.md"));
 
-        assertThat(combined)
+        assertThat(readme)
                 .as("REQ-P5-003: Docs must reference './gradlew benchmark'")
                 .contains("./gradlew benchmark");
-        assertThat(combined)
+        assertThat(readme)
                 .as("REQ-P5-003: Docs must include 1,000-state benchmark scale")
                 .containsPattern("\\b1,?000\\b");
-        assertThat(combined)
+        assertThat(readme)
                 .as("REQ-P5-003: Docs must include 10,000-state benchmark scale")
                 .containsPattern("\\b10,?000\\b");
-        assertThat(combined)
+        assertThat(readme)
                 .as("REQ-P5-003: Docs must include 50,000-state benchmark scale")
                 .containsPattern("\\b50,?000\\b");
-        assertThat(combined)
+        assertThat(readme)
                 .as("REQ-P5-003: Docs must include measured timing or throughput numbers (e.g., ms or states/s)")
                 .containsPattern("\\d+(?:[.,]\\d+)?\\s*(?:ms|states/s|states/sec)");
     }
@@ -254,23 +240,23 @@ class DocumentationIntegrityTest {
 
     @Test
     void whyDocCreditsHypothesisConjectureAndFramesCompositionAccurately() throws IOException {
-        String whyDoc = Files.readString(findRepoRoot().resolve("docs/why-verity4j.md"));
+        String readme = Files.readString(findRepoRoot().resolve("README.md"));
 
         // Credit Hypothesis and Conjecture alongside Blood for choice-tape shrinking
-        assertThat(whyDoc)
-                .as("REQ-P5-003: docs/why-verity4j.md must credit Hypothesis for choice-tape shrinking")
+        assertThat(readme)
+                .as("REQ-P5-003: README.md must credit Hypothesis for choice-tape shrinking")
                 .contains("Hypothesis");
-        assertThat(whyDoc)
-                .as("REQ-P5-003: docs/why-verity4j.md must credit Conjecture alongside Hypothesis and Blood")
+        assertThat(readme)
+                .as("REQ-P5-003: README.md must credit Conjecture alongside Hypothesis and Blood")
                 .contains("Conjecture");
-        assertThat(whyDoc)
-                .as("REQ-P5-003: docs/why-verity4j.md must credit Blood")
+        assertThat(readme)
+                .as("REQ-P5-003: README.md must credit Blood")
                 .contains("Blood");
 
         // Section 4.7: accurate closed-world composition framing (not mechanized/textbook TLA+ refinement)
-        String section47 = extractSection(whyDoc, "### 4.7");
+        String section47 = extractSection(readme, "### 4.7");
         assertThat(section47)
-                .as("Section 4.7 must exist in docs/why-verity4j.md")
+                .as("Section 4.7 must exist in README.md")
                 .isNotBlank();
         assertThat(section47)
                 .as("REQ-P5-003: Section 4.7 must frame closed-world composition explicitly")
@@ -281,9 +267,9 @@ class DocumentationIntegrityTest {
                 .doesNotContainPattern("(?i)mechanized\\s+TLA\\+\\s+refinement\\s+proof");
 
         // Section 3.6: consistent package/spec naming (must not mix com.acme.orders.spec with AgentActionSpec)
-        String section36 = extractSection(whyDoc, "### 3.6");
+        String section36 = extractSection(readme, "### 3.6");
         assertThat(section36)
-                .as("Section 3.6 must exist in docs/why-verity4j.md")
+                .as("Section 3.6 must exist in README.md")
                 .isNotBlank()
                 .contains("PurityRules.forPackage(");
         assertThat(section36.contains("com.acme.orders.spec") && section36.contains("AgentActionSpec"))
@@ -292,7 +278,7 @@ class DocumentationIntegrityTest {
                 .isFalse();
 
         // Redundant passive-annotation disclaimers trimmed (previously repeated 3+ times across Section 3)
-        int passiveMentions = countMatches(Pattern.compile("(?i)\\bpassive\\b"), whyDoc);
+        int passiveMentions = countMatches(Pattern.compile("(?i)\\bpassive\\b"), readme);
         assertThat(passiveMentions)
                 .as("REQ-P5-003: Redundant passive-annotation disclaimers should be trimmed (<= 2 occurrences of 'passive')")
                 .isLessThanOrEqualTo(2);
@@ -305,7 +291,10 @@ class DocumentationIntegrityTest {
     @Test
     void docsHaveZeroEmDashesZeroProseDoubleHyphensAndZeroStaleFairAttribute() throws IOException {
         Path repoRoot = findRepoRoot();
-        for (Path doc : List.of(repoRoot.resolve("README.md"), repoRoot.resolve("docs/why-verity4j.md"))) {
+        for (Path doc : List.of(
+                repoRoot.resolve("README.md"),
+                repoRoot.resolve("CONTRIBUTING.md"),
+                repoRoot.resolve("SECURITY.md"))) {
             String content = Files.readString(doc);
             String name = repoRoot.relativize(doc).toString();
 
@@ -365,7 +354,10 @@ class DocumentationIntegrityTest {
         Set<String> allFqns = new LinkedHashSet<>();
         List<String> unresolved = new ArrayList<>();
 
-        for (Path doc : List.of(repoRoot.resolve("README.md"), repoRoot.resolve("docs/why-verity4j.md"))) {
+        for (Path doc : List.of(
+                repoRoot.resolve("README.md"),
+                repoRoot.resolve("CONTRIBUTING.md"),
+                repoRoot.resolve("SECURITY.md"))) {
             String content = Files.readString(doc);
             String name = repoRoot.relativize(doc).toString();
             Matcher m = VERITY4J_CLASS_FQN.matcher(content);
@@ -413,7 +405,10 @@ class DocumentationIntegrityTest {
         int checkedLinks = 0;
         List<String> brokenLinks = new ArrayList<>();
 
-        for (Path doc : List.of(repoRoot.resolve("README.md"), repoRoot.resolve("docs/why-verity4j.md"))) {
+        for (Path doc : List.of(
+                repoRoot.resolve("README.md"),
+                repoRoot.resolve("CONTRIBUTING.md"),
+                repoRoot.resolve("SECURITY.md"))) {
             String stripped = stripFencedCodeBlocks(Files.readString(doc));
             String name = repoRoot.relativize(doc).toString();
             Matcher m = MARKDOWN_LINK.matcher(stripped);

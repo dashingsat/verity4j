@@ -52,11 +52,12 @@ subprojects {
         }
     }
 
-    // Apply publishing, sources/javadoc JARs, and Automatic-Module-Name strictly to the 4 library modules
-    // (explicitly excluding verity4j-examples).
+    // Apply publishing, signing, sources/javadoc JARs, and Automatic-Module-Name strictly to the 4
+    // library modules (explicitly excluding verity4j-examples).
     if (project.name != 'verity4j-examples' && publishedLibraryModules.containsKey(project.name)) {
         def meta = publishedLibraryModules[project.name]
         apply plugin: 'maven-publish'
+        apply plugin: 'signing'
 
         java {
             withSourcesJar()
@@ -85,15 +86,43 @@ subprojects {
                     pom {
                         name = project.name
                         description = meta.description
+                        url = 'https://github.com/dashingsat/verity4j'
                         licenses {
                             license {
                                 name = 'The Apache License, Version 2.0'
                                 url = 'https://www.apache.org/licenses/LICENSE-2.0.txt'
                             }
                         }
+                        developers {
+                            developer {
+                                id = 'dashingsat'
+                                name = 'dashingsat'
+                                url = 'https://github.com/dashingsat'
+                            }
+                        }
+                        scm {
+                            connection = 'scm:git:git://github.com/dashingsat/verity4j.git'
+                            developerConnection = 'scm:git:ssh://git@github.com/dashingsat/verity4j.git'
+                            url = 'https://github.com/dashingsat/verity4j'
+                        }
                     }
                 }
             }
+        }
+
+        signing {
+            def signingKey = findProperty('signingInMemoryKey') ?: System.getenv('SIGNING_KEY')
+            def signingPassword = findProperty('signingInMemoryKeyPassword') ?: System.getenv('SIGNING_PASSWORD')
+            if (signingKey) {
+                useInMemoryPgpKeys(signingKey.toString(), signingPassword ? signingPassword.toString() : '')
+            }
+            required = {
+                !version.toString().endsWith('-SNAPSHOT') &&
+                        gradle.taskGraph.allTasks.any {
+                            it.name.startsWith('publish') && !it.name.endsWith('ToMavenLocal')
+                        }
+            }
+            sign publishing.publications.mavenJava
         }
     }
 }

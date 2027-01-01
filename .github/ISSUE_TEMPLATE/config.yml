@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: verity4j Guide (Architecture, Examples, and Design Decisions)
+    url: https://github.com/dashingsat/verity4j#readme
+    about: Read the full technical overview, capabilities guide, benchmarks, and design decisions.
+  - name: Security Vulnerability Report (Private)
+    url: https://github.com/dashingsat/verity4j/security/advisories/new
+    about: Report security vulnerabilities privately via GitHub Security Advisories.
