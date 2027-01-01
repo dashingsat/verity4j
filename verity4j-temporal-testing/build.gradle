@@ -1,0 +1,10 @@
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    api project(':verity4j-temporal')
+    api project(':verity4j-core')
+    api 'io.temporal:temporal-testing:1.27.0'
+    testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.16'
+}

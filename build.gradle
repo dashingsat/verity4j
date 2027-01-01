@@ -1,8 +1,29 @@
+def publishedLibraryModules = [
+        'verity4j-api'             : [
+                moduleName : 'io.verity4j.api',
+                description: 'Zero-dependency annotations and effect primitives for Verity4j verified workflows.'
+        ],
+        'verity4j-core'            : [
+                moduleName : 'io.verity4j.core',
+                description: 'Core model checker, liveness engine, property explorer, and purity rules for Verity4j.'
+        ],
+        'verity4j-temporal'        : [
+                moduleName : 'io.verity4j.temporal',
+                description: 'Lightweight Temporal runtime bridge and effect runner for Verity4j.'
+        ],
+        'verity4j-temporal-testing': [
+                moduleName : 'io.verity4j.temporal.testing',
+                description: 'Test-scoped Temporal conformance runner and purity rules for Verity4j.'
+        ]
+]
+
+allprojects {
+    group = 'io.verity4j'
+    version = '0.9.0-SNAPSHOT'
+}
+
 subprojects {
     apply plugin: 'java'
-
-    group = 'io.verifiedworkflow'
-    version = '1.0.0'
 
     repositories {
         mavenCentral()
@@ -21,11 +42,78 @@ subprojects {
     }
 
     tasks.named('test') {
-        useJUnitPlatform()
+        useJUnitPlatform {
+            excludeTags 'benchmark'
+        }
         systemProperty 'junit.jupiter.execution.timeout.default', '60s'
         testLogging {
             events 'passed', 'skipped', 'failed'
             exceptionFormat = 'full'
         }
     }
+
+    // Apply publishing, sources/javadoc JARs, and Automatic-Module-Name strictly to the 4 library modules
+    // (explicitly excluding verity4j-examples).
+    if (project.name != 'verity4j-examples' && publishedLibraryModules.containsKey(project.name)) {
+        def meta = publishedLibraryModules[project.name]
+        apply plugin: 'maven-publish'
+
+        java {
+            withSourcesJar()
+            withJavadocJar()
+        }
+
+        tasks.named('jar') {
+            manifest {
+                attributes('Automatic-Module-Name': meta.moduleName)
+            }
+        }
+
+        tasks.withType(Javadoc).configureEach {
+            options.encoding = 'UTF-8'
+            options.addStringOption('Xdoclint:all,-missing', '-quiet')
+        }
+
+        tasks.named('check') {
+            dependsOn tasks.named('jar'), tasks.named('javadoc'), tasks.named('sourcesJar'), tasks.named('javadocJar')
+        }
+
+        publishing {
+            publications {
+                mavenJava(MavenPublication) {
+                    from components.java
+                    pom {
+                        name = project.name
+                        description = meta.description
+                        licenses {
+                            license {
+                                name = 'The Apache License, Version 2.0'
+                                url = 'https://www.apache.org/licenses/LICENSE-2.0.txt'
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+gradle.projectsEvaluated {
+    def allLibraryArtifactTasks = publishedLibraryModules.keySet().collectMany { modName ->
+        def p = project(":${modName}")
+        [p.tasks.named('jar'), p.tasks.named('sourcesJar'), p.tasks.named('javadocJar')]
+    }
+
+    project(':verity4j-core').tasks.named('test') {
+        dependsOn allLibraryArtifactTasks
+    }
+    project(':verity4j-temporal-testing').tasks.named('test') {
+        dependsOn allLibraryArtifactTasks
+    }
+}
+
+tasks.register('benchmark') {
+    group = 'verification'
+    description = 'Runs @Tag("benchmark") scaling benchmarks across verity4j-core.'
+    dependsOn ':verity4j-core:benchmark'
 }

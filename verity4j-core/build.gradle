@@ -1,0 +1,58 @@
+plugins {
+    id 'java-library'
+}
+
+// REQ-P1-002: verity4j-core exposes verity4j-api via api, encapsulates ArchUnit via implementation,
+// and MUST have ZERO compile or runtime dependency on io.temporal.*
+dependencies {
+    api project(':verity4j-api')
+    implementation 'com.tngtech.archunit:archunit:1.3.0'
+    testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.16'
+}
+
+tasks.register('benchmark', Test) {
+    group = 'verification'
+    description = 'Runs @Tag("benchmark") scaling benchmarks and prints throughput metrics.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'benchmark'
+    }
+    filter {
+        failOnNoMatchingTests = true
+    }
+    shouldRunAfter tasks.named('test')
+    outputs.upToDateWhen { false }
+    systemProperty 'junit.jupiter.execution.timeout.default', '300s'
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
+    def executedTests = 0L
+    addTestListener(new TestListener() {
+        @Override
+        void beforeSuite(TestDescriptor suite) {}
+
+        @Override
+        void afterSuite(TestDescriptor suite, TestResult result) {
+            if (!suite.parent) {
+                executedTests = result.testCount
+                if (result.testCount == 0L) {
+                    throw new GradleException('Benchmark task failed: 0 @Tag("benchmark") tests were executed.')
+                }
+            }
+        }
+
+        @Override
+        void beforeTest(TestDescriptor testDescriptor) {}
+
+        @Override
+        void afterTest(TestDescriptor testDescriptor, TestResult result) {}
+    })
+    doLast {
+        if (executedTests == 0L) {
+            throw new GradleException('Benchmark task failed: 0 @Tag("benchmark") tests were executed.')
+        }
+    }
+}

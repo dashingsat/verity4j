@@ -1,0 +1,31 @@
+plugins {
+    id 'application'
+}
+
+group = 'com.example.verified'
+
+dependencies {
+    // Production showcase dependencies: real production services only need
+    // `implementation 'io.verity4j:verity4j-api:0.9.0-SNAPSHOT'` (plus
+    // `implementation 'io.verity4j:verity4j-temporal:0.9.0-SNAPSHOT'` if using Temporal),
+    // keeping `verity4j-core` and `verity4j-temporal-testing` strictly in `testImplementation`.
+    implementation project(':verity4j-api')
+    implementation project(':verity4j-temporal')
+
+    // Interactive demo-harness dependencies required ONLY by DemoApp (com.example.verified.app.DemoApp):
+    // - verity4j-core: builds the verified StateGraph via JavaModelChecker and performs <1ms
+    //   live TraceConformanceVerifier telemetry checks in the interactive dashboard.
+    // - verity4j-temporal-testing: boots the embedded in-memory TestWorkflowEnvironment for
+    //   zero-setup local demo execution without an external Temporal server.
+    // Production showcase packages (com.example.verified.{spec,lock,ledger,temporal}) have ZERO
+    // dependencies on these verification/testing engines (enforced by ExampleModuleHygieneTest).
+    implementation project(':verity4j-core')
+    implementation project(':verity4j-temporal-testing')
+
+    implementation 'org.slf4j:slf4j-simple:2.0.16'
+    testImplementation 'com.tngtech.archunit:archunit:1.3.0'
+}
+
+application {
+    mainClass = 'com.example.verified.app.DemoApp'
+}
